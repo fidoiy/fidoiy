@@ -23,6 +23,6 @@
 <a href="https://github.com/fidoiy/chess-assistant"><img src="./assets/project-4.svg" width="49%" alt="chess-assistant"/></a>
 <br/>
 <a href="https://github.com/fidoiy/Hospital-queue"><img src="./assets/project-5.svg" width="49%" alt="Hospital-queue"/></a>
-<a href="https://github.com/fidoiy/PrayTime-bot"><img src="./assets/project-6.svg" width="49%" alt="PrayTime-bot"/></a>
+<a href="https://github.com/fidoiy/fidoiy"><img src="./assets/project-6.svg" width="49%" alt="fidoiy"/></a>
 </p>
 <!-- projects:end -->
