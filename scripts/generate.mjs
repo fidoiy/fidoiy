@@ -86,17 +86,6 @@ async function fetchData(login, token) {
   return json.data.user;
 }
 
-async function avatarDataUri(url) {
-  try {
-    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 's=360');
-    const type = res.headers.get('content-type') || 'image/png';
-    const buf = Buffer.from(await res.arrayBuffer());
-    return `data:${type};base64,${buf.toString('base64')}`;
-  } catch {
-    return null;
-  }
-}
-
 function summarize(u) {
   const own = u.repositories.nodes.filter((r) => !r.isFork);
   const stars = own.reduce((s, r) => s + r.stargazerCount, 0);
@@ -121,57 +110,21 @@ function summarize(u) {
 }
 
 // ---------- cards ----------
-function headerSvg(u, s, avatar) {
-  const H = 330;
-  const cx = 100, cy = 105, r = 90;
-  const joined = new Date(u.createdAt).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-  const meta = [
-    u.company && ['building', u.company.replace(/^@/, '')],
-    u.location && ['pin', u.location],
-    u.websiteUrl && ['link', u.websiteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')],
-    ['calendar', `Joined ${joined}`],
-  ].filter(Boolean);
-  const metaSvg = meta
-    .map(([ic, text], i) => {
-      const x = 240 + (i % 2) * 290, y = 136 + Math.floor(i / 2) * 30;
-      return `${icon(ic, x, y - 12, 16)}<text x="${x + 26}" y="${y + 1}" fill="${C.muted}" font-size="15">${esc(truncate(text, 32))}</text>`;
-    })
-    .join('');
-  const fy = 136 + Math.ceil(meta.length / 2) * 30;
-  const follow = `${icon('users', 240, fy - 12, 16, C.text)}<text x="266" y="${fy + 1}" font-size="15" fill="${C.muted}"><tspan fill="${C.text}" font-weight="700">${fmt(u.followers.totalCount)}</tspan> followers  ·  <tspan fill="${C.text}" font-weight="700">${fmt(u.following.totalCount)}</tspan> following</text>`;
-
-  const avatarSvg = avatar
-    ? `<clipPath id="av"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><image href="${avatar}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" clip-path="url(#av)" preserveAspectRatio="xMidYMid slice"/>`
-    : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#1f2937"/>`;
-
+function headerSvg(u, s) {
   const stats = [
-    ['folder', u.repositories.totalCount, 'TOTAL REPOS'],
-    ['star', s.stars, 'ALL STARS'],
-    ['users', u.followers.totalCount, 'FOLLOWERS'],
-    ['clock', s.years, 'YEARS ACTIVE'],
+    ["folder", u.repositories.totalCount, "TOTAL REPOS"],
+    ["star", s.stars, "ALL STARS"],
+    ["users", u.followers.totalCount, "FOLLOWERS"],
+    ["clock", s.years, "YEARS ACTIVE"],
   ];
-  const sw = (W - 3 * 16) / 4, sy = 226, sh = 104;
+  const sw = (W - 3 * 16) / 4, sh = 104;
   const statSvg = stats
     .map(([ic, n, label], i) => {
       const x = i * (sw + 16), mid = x + sw / 2;
-      return `${card(x, sy, sw, sh)}${icon(ic, mid - 8, sy + 16, 16)}<text x="${mid}" y="${sy + 62}" text-anchor="middle" fill="${C.text}" font-size="30" font-weight="700">${fmt(n)}</text><text x="${mid}" y="${sy + 86}" text-anchor="middle" fill="${C.muted}" font-size="11" letter-spacing="1">${label}</text>`;
+      return `${card(x, 0, sw, sh)}${icon(ic, mid - 8, 16, 16)}<text x="${mid}" y="62" text-anchor="middle" fill="${C.text}" font-size="30" font-weight="700">${fmt(n)}</text><text x="${mid}" y="86" text-anchor="middle" fill="${C.muted}" font-size="11" letter-spacing="1">${label}</text>`;
     })
-    .join('');
-
-  return svg(
-    W,
-    H,
-    `<defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#3b82f6" stop-opacity="0.18"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
-${card(0, 0, W, 210)}
-<circle cx="${cx}" cy="${cy}" r="${r + 14}" fill="url(#glow)"/>
-${avatarSvg}
-<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#333" stroke-width="3"/>
-<text x="240" y="62" fill="${C.text}" font-size="30" font-weight="700">${esc(u.name || u.login)}</text>
-<text x="240" y="94" fill="${C.dim}" font-size="18">@${esc(u.login)}</text>
-${metaSvg}
-${follow}
-${statSvg}`
-  );
+    .join("");
+  return svg(W, sh, statSvg);
 }
 
 function contributionsSvg(cal) {
@@ -312,21 +265,19 @@ async function updateReadme(projects) {
 // ---------- main ----------
 async function main() {
   const mockIdx = process.argv.indexOf('--mock');
-  let user, avatar;
+  let user;
   if (mockIdx > -1) {
     user = JSON.parse(await readFile(path.resolve(process.argv[mockIdx + 1]), 'utf8'));
-    avatar = null;
   } else {
     const token = process.env.GITHUB_TOKEN;
     const login = process.env.PROFILE_USER;
     if (!token || !login) throw new Error('Set GITHUB_TOKEN and PROFILE_USER');
     user = await fetchData(login, token);
-    avatar = await avatarDataUri(user.avatarUrl);
   }
   const s = summarize(user);
   await mkdir(OUT, { recursive: true });
   const files = {
-    'header.svg': headerSvg(user, s, avatar),
+    'header.svg': headerSvg(user, s),
     'contributions.svg': contributionsSvg(user.contributionsCollection.contributionCalendar),
     'languages.svg': languagesSvg(s),
     'projects-title.svg': projectsTitleSvg(),
